@@ -91,7 +91,7 @@
     }
     body[data-theme="rooftop"] button { color: #1a1b2e; }
     button:hover { background: var(--accent-hover); }
-    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .btn-secondary {
       background: transparent;
@@ -113,7 +113,6 @@
     }
     .avatar-opt.selected { border-color: var(--accent); transform: scale(1.06); }
 
-    /* Admin Created Box */
     .code-box {
       background: var(--bg-room);
       border: 1px dashed var(--accent);
@@ -139,7 +138,6 @@
       word-break: break-all;
     }
 
-    /* Final Preview Card for Guests */
     .preview-stage {
       position: relative;
       height: 220px;
@@ -207,7 +205,6 @@
       word-wrap: break-word;
     }
 
-    /* Full Admin Room View */
     #admin-room-view { display: none; flex-direction: column; height: 100vh; }
     header {
       display: flex;
@@ -251,9 +248,15 @@
       text-align: center;
       cursor: pointer;
       z-index: 3;
+      animation: popIn 0.4s ease-out;
       transition: transform 0.2s ease;
     }
     .room-guest:hover { transform: translate(-50%, -50%) scale(1.12); z-index: 10; }
+
+    @keyframes popIn {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
 
     .speech-bubble {
       position: absolute;
@@ -306,11 +309,11 @@
 </head>
 <body data-theme="cozy">
 
-  <!-- 1. CREATE ROOM & ADMIN LOGIN SCREEN (Default when no room param) -->
+  <!-- 1. CREATE ROOM & ADMIN LOGIN SCREEN -->
   <div class="container" id="creator-screen">
     <div class="panel">
       <h1>🎉 Create a Private Birthday Room</h1>
-      <p class="sub">Generate a unique room code and admin code. Guests using the invite link only submit their wish and see their own character preview—never other guests' messages.</p>
+      <p class="sub">Generate a unique room code and admin code. Any wish sent via your invite link syncs live to your admin room—guests never see other guests' messages.</p>
 
       <div class="form-group">
         <label for="bday-name">Birthday Person's Name</label>
@@ -324,12 +327,12 @@
           <option value="garden">Garden Picnic</option>
         </select>
       </div>
-      <button style="width: 100%;" onclick="createPrivateRoom()">Generate Room & Admin Codes</button>
+      <button id="create-btn" style="width: 100%;" onclick="createPrivateRoom()">Generate Room & Admin Codes</button>
 
       <div id="created-codes" class="hidden">
         <div class="code-box">
           <div>
-            <small style="opacity: 0.75; font-weight: 600;">ROOM CODE (Public ID)</small>
+            <small style="opacity: 0.75; font-weight: 600;">ROOM CODE</small>
             <div class="code-row">
               <span class="code-value" id="out-room-code"></span>
               <button class="btn-secondary" style="padding: 0.4rem 0.7rem; font-size: 0.8rem;" onclick="copyText('out-room-code')">Copy</button>
@@ -337,7 +340,7 @@
           </div>
 
           <div style="margin-top: 0.9rem;">
-            <small style="opacity: 0.75; font-weight: 600;">ADMIN CODE (Keep Secret — Unlocks All Wishes)</small>
+            <small style="opacity: 0.75; font-weight: 600;">ADMIN CODE (Keep Secret)</small>
             <div class="code-row">
               <span class="code-value" id="out-admin-code"></span>
               <button class="btn-secondary" style="padding: 0.4rem 0.7rem; font-size: 0.8rem;" onclick="copyText('out-admin-code')">Copy</button>
@@ -345,7 +348,7 @@
           </div>
 
           <div style="margin-top: 0.9rem;">
-            <small style="opacity: 0.75; font-weight: 600;">GUEST INVITE LINK (No Other Wishes Shown)</small>
+            <small style="opacity: 0.75; font-weight: 600;">GUEST INVITE LINK</small>
             <div class="code-row">
               <span class="code-value" id="out-invite-link" style="font-size: 0.8rem;"></span>
               <button class="btn-secondary" style="padding: 0.4rem 0.7rem; font-size: 0.8rem;" onclick="copyText('out-invite-link')">Copy</button>
@@ -358,8 +361,8 @@
 
       <hr style="border: none; border-top: 1px solid var(--border); margin: 1.5rem 0;" />
 
-      <h3>Already Have Room & Admin Codes?</h3>
-      <p class="sub" style="margin-bottom: 0.8rem;">Enter both codes to view the full room and read every wish.</p>
+      <h3>Admin Room Access</h3>
+      <p class="sub" style="margin-bottom: 0.8rem;">Enter your Room Code and Admin Code to view the room and all submitted wishes.</p>
       <div class="form-group">
         <label for="login-room-code">Room Code</label>
         <input type="text" id="login-room-code" placeholder="e.g., rm_8k3p9x" />
@@ -368,15 +371,15 @@
         <label for="login-admin-code">Admin Code</label>
         <input type="text" id="login-admin-code" placeholder="e.g., adm_92z4q1" />
       </div>
-      <button class="btn-secondary" style="width: 100%;" onclick="loginAsAdmin()">Unlock Admin View</button>
+      <button id="login-btn" class="btn-secondary" style="width: 100%;" onclick="loginAsAdmin()">Unlock Admin View</button>
     </div>
   </div>
 
-  <!-- 2. GUEST WISH & FINAL AVATAR PREVIEW SCREEN (?room=...&view=guest) -->
+  <!-- 2. GUEST WISH & FINAL AVATAR PREVIEW SCREEN -->
   <div class="container hidden" id="guest-screen">
     <div class="panel">
       <h2 id="guest-heading">Wish Happy Birthday!</h2>
-      <p class="sub">Fill in your details below. You will see a preview of how your character will look in the room (other guests' messages remain hidden).</p>
+      <p class="sub">Fill in your name, character, and message. You will see a final preview of how you will look in the room.</p>
 
       <div id="guest-form-box">
         <div class="form-group">
@@ -414,11 +417,11 @@
           </div>
         </div>
 
-        <button style="width: 100%;" onclick="submitGuestWish()">Send Birthday Wish</button>
+        <button id="submit-wish-btn" style="width: 100%;" onclick="submitGuestWish()">Send Birthday Wish</button>
       </div>
 
       <div id="guest-submitted-box" class="hidden" style="text-align: center;">
-        <div class="status-msg" style="font-size: 1.05rem; margin-bottom: 0.75rem;">🎉 Your wish has been added to the room!</div>
+        <div class="status-msg" style="font-size: 1.05rem; margin-bottom: 0.75rem;">🎉 Your wish has been sent to the room!</div>
         <p class="sub">Here is your final look in the room:</p>
         <div class="preview-stage">
           <div class="cake-mini">
@@ -431,12 +434,12 @@
             <div class="guest-name" id="final-name"></div>
           </div>
         </div>
-        <p style="font-size: 0.82rem; opacity: 0.75;">For privacy, only the room admin can view all guests and messages.</p>
+        <p style="font-size: 0.82rem; opacity: 0.75;">Only the room admin can view all guests and messages.</p>
       </div>
     </div>
   </div>
 
-  <!-- 3. ADMIN ROOM VIEW (Unlocked via Room Code + Admin Code) -->
+  <!-- 3. ADMIN ROOM VIEW (Live Updates from All Devices) -->
   <div id="admin-room-view">
     <header>
       <div>
@@ -466,7 +469,26 @@
     <div class="wish-list" id="admin-wish-list"></div>
   </aside>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, collection, addDoc, onSnapshot, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBKfhVjOS5iki9lNMdveL0LUwpmKt9jliw",
+      authDomain: "birthday-room-db.firebaseapp.com",
+      databaseURL: "https://birthday-room-db-default-rtdb.firebaseio.com",
+      projectId: "birthday-room-db",
+      storageBucket: "birthday-room-db.firebasestorage.app",
+      messagingSenderId: "112792956485",
+      appId: "1:112792956485:web:88bdd35074502d86f07d2c",
+      measurementId: "G-F0RMLML4VB"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
     const params = new URLSearchParams(window.location.search);
     const urlRoomCode = params.get('room');
     const urlView = params.get('view');
@@ -474,6 +496,7 @@
     let selectedEmoji = '🥳';
     let lastCreatedRoom = null;
     let activeAdminRoom = null;
+    let unsubscribeWishes = null;
 
     // Character picker setup
     document.querySelectorAll('#guest-avatar-picker .avatar-opt').forEach(el => {
@@ -485,80 +508,119 @@
       });
     });
 
-    // Route based on URL parameters
+    // If opened via Guest Invite Link
     if (urlRoomCode && urlView === 'guest') {
-      const roomData = getRoomData(urlRoomCode);
-      if (roomData) {
-        initGuestView(roomData);
-      } else {
-        alert('Room not found on this browser.');
-      }
+      loadGuestRoomInfo(urlRoomCode);
     }
 
     function randomId(prefix) {
       return prefix + '_' + Math.random().toString(36).substring(2, 8) + Math.random().toString(36).substring(2, 5);
     }
 
-    function getRoomData(roomCode) {
-      const raw = localStorage.getItem(`bday_private_room_${roomCode}`);
-      return raw ? JSON.parse(raw) : null;
+    async function loadGuestRoomInfo(roomCode) {
+      try {
+        const roomSnap = await getDoc(doc(db, "rooms", roomCode));
+        if (!roomSnap.exists()) {
+          alert("This birthday room does not exist.");
+          return;
+        }
+        const roomData = roomSnap.data();
+        document.body.setAttribute('data-theme', roomData.theme || 'cozy');
+        document.getElementById('creator-screen').classList.add('hidden');
+        document.getElementById('admin-room-view').style.display = 'none';
+        document.getElementById('guest-screen').classList.remove('hidden');
+
+        document.getElementById('guest-heading').textContent = `Wish ${roomData.birthdayPerson} a Happy Birthday!`;
+        document.getElementById('preview-cake-name').textContent = roomData.birthdayPerson;
+        document.getElementById('final-cake-name').textContent = roomData.birthdayPerson;
+        updateLivePreview();
+      } catch (err) {
+        console.error(err);
+        alert("Error loading room: " + err.message);
+      }
     }
 
-    function saveRoomData(roomObj) {
-      localStorage.setItem(`bday_private_room_${roomObj.roomCode}`, JSON.stringify(roomObj));
-    }
-
-    function createPrivateRoom() {
+    window.createPrivateRoom = async function () {
       const name = document.getElementById('bday-name').value.trim();
       const theme = document.getElementById('room-theme').value;
       if (!name) return alert('Please enter the birthday person’s name.');
 
-      const roomCode = randomId('rm');
-      const adminCode = randomId('adm');
+      const btn = document.getElementById('create-btn');
+      btn.disabled = true;
+      btn.textContent = 'Creating Room...';
 
-      const baseUrl = window.location.href.split('?')[0];
-      const inviteLink = `${baseUrl}?room=${encodeURIComponent(roomCode)}&view=guest`;
+      try {
+        const roomCode = randomId('rm');
+        const adminCode = randomId('adm');
+        const baseUrl = window.location.href.split('?')[0];
+        const inviteLink = `${baseUrl}?room=${encodeURIComponent(roomCode)}&view=guest`;
 
-      const roomObj = {
-        roomCode,
-        adminCode,
-        birthdayPerson: name,
-        theme,
-        inviteLink,
-        wishes: []
-      };
+        const roomObj = {
+          roomCode,
+          adminCode,
+          birthdayPerson: name,
+          theme,
+          inviteLink,
+          createdAt: Date.now()
+        };
 
-      saveRoomData(roomObj);
-      lastCreatedRoom = roomObj;
+        await setDoc(doc(db, "rooms", roomCode), roomObj);
+        lastCreatedRoom = roomObj;
 
-      document.getElementById('out-room-code').textContent = roomCode;
-      document.getElementById('out-admin-code').textContent = adminCode;
-      document.getElementById('out-invite-link').textContent = inviteLink;
-      document.getElementById('created-codes').classList.remove('hidden');
-      document.getElementById('login-room-code').value = roomCode;
-    }
+        document.getElementById('out-room-code').textContent = roomCode;
+        document.getElementById('out-admin-code').textContent = adminCode;
+        document.getElementById('out-invite-link').textContent = inviteLink;
+        document.getElementById('created-codes').classList.remove('hidden');
+        document.getElementById('login-room-code').value = roomCode;
+      } catch (err) {
+        console.error(err);
+        alert("Could not create room: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate Room & Admin Codes';
+      }
+    };
 
-    function copyText(elementId) {
+    window.copyText = function (elementId) {
       const text = document.getElementById(elementId).textContent;
       navigator.clipboard.writeText(text);
       alert('Copied to clipboard!');
-    }
+    };
 
-    function enterCreatedAdminRoom() {
+    window.enterCreatedAdminRoom = function () {
       if (!lastCreatedRoom) return;
       openAdminRoom(lastCreatedRoom);
-    }
+    };
 
-    function loginAsAdmin() {
+    window.loginAsAdmin = async function () {
       const rCode = document.getElementById('login-room-code').value.trim();
       const aCode = document.getElementById('login-admin-code').value.trim();
-      const roomData = getRoomData(rCode);
+      if (!rCode || !aCode) return alert('Enter both Room Code and Admin Code.');
 
-      if (!roomData) return alert('Invalid Room Code.');
-      if (roomData.adminCode !== aCode) return alert('Invalid Admin Code. Access denied.');
+      const btn = document.getElementById('login-btn');
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
 
-      openAdminRoom(roomData);
-    }
+      try {
+        const roomSnap = await getDoc(doc(db, "rooms", rCode));
+        if (!roomSnap.exists()) {
+          alert('Invalid Room Code.');
+          return;
+        }
+        const roomData = roomSnap.data();
+        if (roomData.adminCode !== aCode) {
+          alert('Invalid Admin Code. Access denied.');
+          return;
+        }
+        openAdminRoom(roomData);
+      } catch (err) {
+        console.error(err);
+        alert('Error unlocking room: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Unlock Admin View';
+      }
+    };
 
     function openAdminRoom(roomData) {
       activeAdminRoom = roomData;
@@ -569,47 +631,46 @@
 
       document.getElementById('admin-room-heading').textContent = `${roomData.birthdayPerson}'s Birthday Room (Admin)`;
       document.getElementById('admin-cake-name').textContent = roomData.birthdayPerson;
-      renderAdminRoom();
+
+      if (unsubscribeWishes) unsubscribeWishes();
+      const wishesQuery = query(
+        collection(db, "rooms", roomData.roomCode, "wishes"),
+        orderBy("createdAt", "asc")
+      );
+
+      unsubscribeWishes = onSnapshot(wishesQuery, (snapshot) => {
+        const wishes = [];
+        snapshot.forEach(docSnap => wishes.push(docSnap.data()));
+        renderAdminRoom(wishes);
+      });
     }
 
-    function exitAdmin() {
+    window.exitAdmin = function () {
+      if (unsubscribeWishes) unsubscribeWishes();
       activeAdminRoom = null;
       document.getElementById('admin-room-view').style.display = 'none';
       document.getElementById('guestbook-drawer').classList.remove('open');
       document.getElementById('creator-screen').classList.remove('hidden');
-    }
+    };
 
-    function copyInviteLinkFromAdmin() {
+    window.copyInviteLinkFromAdmin = function () {
       if (!activeAdminRoom) return;
       navigator.clipboard.writeText(activeAdminRoom.inviteLink);
-      alert('Guest invite link copied! Guests will only see their own preview.');
-    }
+      alert('Guest invite link copied!');
+    };
 
-    function toggleDrawer() {
+    window.toggleDrawer = function () {
       document.getElementById('guestbook-drawer').classList.toggle('open');
-    }
+    };
 
-    // Guest View Logic (Strictly isolated: no other wishes shown)
-    function initGuestView(roomData) {
-      document.body.setAttribute('data-theme', roomData.theme || 'cozy');
-      document.getElementById('creator-screen').classList.add('hidden');
-      document.getElementById('admin-room-view').style.display = 'none';
-      document.getElementById('guest-screen').classList.remove('hidden');
-
-      document.getElementById('guest-heading').textContent = `Wish ${roomData.birthdayPerson} a Happy Birthday!`;
-      document.getElementById('preview-cake-name').textContent = roomData.birthdayPerson;
-      document.getElementById('final-cake-name').textContent = roomData.birthdayPerson;
-      updateLivePreview();
-    }
-
-    function updateLivePreview() {
+    window.updateLivePreview = function () {
       const nameVal = document.getElementById('guest-name').value.trim() || 'You';
       const msgVal = document.getElementById('guest-message').value.trim() || 'Your birthday wish will appear here...';
 
       document.getElementById('preview-name').textContent = nameVal;
       document.getElementById('preview-bubble').textContent = msgVal;
       document.getElementById('preview-avatar').textContent = selectedEmoji;
-    }
+    };
 
     function getSpiralPosition(index) {
       const angle = index * 2.39996;
@@ -622,41 +683,37 @@
       };
     }
 
-    function submitGuestWish() {
+    window.submitGuestWish = async function () {
       const sender = document.getElementById('guest-name').value.trim();
       const message = document.getElementById('guest-message').value.trim();
       if (!sender || !message) return alert('Please fill in your name and birthday message.');
 
-      const roomData = getRoomData(urlRoomCode);
-      if (!roomData) return alert('Room not found.');
+      const btn = document.getElementById('submit-wish-btn');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
 
-      const pos = getSpiralPosition(roomData.wishes.length);
-      const wishEntry = {
-        id: Date.now(),
-        sender,
-        message,
-        emoji: selectedEmoji,
-        x: pos.x,
-        y: pos.y
-      };
+      try {
+        await addDoc(collection(db, "rooms", urlRoomCode, "wishes"), {
+          sender,
+          message,
+          emoji: selectedEmoji,
+          createdAt: Date.now()
+        });
 
-      roomData.wishes.push(wishEntry);
-      saveRoomData(roomData);
+        document.getElementById('guest-form-box').classList.add('hidden');
+        document.getElementById('guest-submitted-box').classList.remove('hidden');
+        document.getElementById('final-name').textContent = sender;
+        document.getElementById('final-bubble').textContent = message;
+        document.getElementById('final-avatar').textContent = selectedEmoji;
+      } catch (err) {
+        console.error(err);
+        alert('Failed to send wish: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Send Birthday Wish';
+      }
+    };
 
-      // Show only the submitting guest's final preview
-      document.getElementById('guest-form-box').classList.add('hidden');
-      document.getElementById('guest-submitted-box').classList.remove('hidden');
-      document.getElementById('final-name').textContent = sender;
-      document.getElementById('final-bubble').textContent = message;
-      document.getElementById('final-avatar').textContent = selectedEmoji;
-    }
-
-    function renderAdminRoom() {
-      if (!activeAdminRoom) return;
-      const freshRoom = getRoomData(activeAdminRoom.roomCode) || activeAdminRoom;
-      activeAdminRoom = freshRoom;
-
-      const wishes = freshRoom.wishes || [];
+    function renderAdminRoom(wishes) {
       const canvas = document.getElementById('party-canvas');
       const wishList = document.getElementById('admin-wish-list');
 
@@ -666,11 +723,12 @@
       document.getElementById('admin-stats').textContent = `${wishes.length} ${wishes.length === 1 ? 'guest' : 'guests'} in the room`;
       document.getElementById('admin-wish-count').textContent = wishes.length;
 
-      wishes.forEach(w => {
+      wishes.forEach((w, idx) => {
+        const pos = getSpiralPosition(idx);
         const guestEl = document.createElement('div');
         guestEl.className = 'room-guest';
-        guestEl.style.left = `${w.x}%`;
-        guestEl.style.top = `${w.y}%`;
+        guestEl.style.left = `${pos.x}%`;
+        guestEl.style.top = `${pos.y}%`;
         guestEl.innerHTML = `
           <div class="speech-bubble"><strong>${escapeHTML(w.sender)}:</strong><br>${escapeHTML(w.message)}</div>
           <div class="guest-avatar">${w.emoji}</div>
